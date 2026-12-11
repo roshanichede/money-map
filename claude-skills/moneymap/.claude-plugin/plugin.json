@@ -1,0 +1,10 @@
+{
+  "name": "moneymap",
+  "version": "0.1.0",
+  "description": "Turn UK and Indian bank statements into a clear picture of where your money goes: a dashboard, plain-English insights, and categories Claude learns from you.",
+  "author": { "name": "Roshani Chede" },
+  "homepage": "https://money-map-ruddy.vercel.app",
+  "repository": "https://github.com/roshanichede/money-map",
+  "license": "MIT",
+  "keywords": ["personal finance", "budgeting", "bank statements", "uk", "india"]
+}

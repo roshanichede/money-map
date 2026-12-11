@@ -1,0 +1,14 @@
+{
+  "name": "moneymap",
+  "description": "Free MoneyMap skills: turn bank statements into a clear picture of where your money goes.",
+  "owner": {
+    "name": "Roshani Chede"
+  },
+  "plugins": [
+    {
+      "name": "moneymap",
+      "source": "./claude-skills/moneymap",
+      "description": "Turn UK and Indian bank statements into a clear picture of where your money goes."
+    }
+  ]
+}
