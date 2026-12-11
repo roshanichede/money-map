@@ -47,6 +47,7 @@ def _add_missing_columns(bind) -> None:
     added = {"accounts": [("currency", "VARCHAR(3) NOT NULL DEFAULT 'GBP'")],
              "transactions": [("pending", "BOOLEAN NOT NULL DEFAULT FALSE"), ("trip_id", "INTEGER")],
              "users": [("last_seen", "TIMESTAMP")],
+             "rules": [("min_pence", "INTEGER")],
              "credentials": [("verified", "BOOLEAN NOT NULL DEFAULT TRUE")]}
     insp = inspect(bind)
     for table, columns in added.items():

@@ -711,8 +711,14 @@ def set_category(txn_id: int, body: CategoryUpdate, user: User = Depends(current
                 other.category, other.category_source = body.category, "learned"
                 updated += 1
     session.commit()
-    options = [] if body.apply_to_merchant else learning.scope_options(session, user.id, txn, body.category)
-    return {"updated": updated, "merchant": txn.merchant, "category": body.category, "options": options}
+    learned = None
+    if not body.apply_to_merchant:  # learn the pattern from this one example straight away (undo is one click)
+        learned = learning.learn_from_example(session, user.id, txn, body.category)
+    options = [] if body.apply_to_merchant else [
+        o for o in learning.scope_options(session, user.id, txn, body.category)
+        if not learned or o["label"] != learned["label"]]
+    return {"updated": updated, "merchant": txn.merchant, "category": body.category, "options": options,
+            "learned": learned}
 
 
 # ---------- teaching MoneyMap ----------
@@ -722,6 +728,7 @@ class RuleSpec(BaseModel):
     word: str = ""
     max_pence: int | None = None
     merchant_key: str = ""
+    min_pence: int | None = None
 
 
 class NewRule(BaseModel):
@@ -734,7 +741,10 @@ def _clean_spec(s: RuleSpec) -> "learning.Spec":
     up = lambda x: " ".join(x.upper().split())[:120]  # noqa: E731
     if s.max_pence is not None and s.max_pence <= 0:
         raise HTTPException(400, "The amount limit must be more than £0.")
-    return learning.Spec(payee=up(s.payee), word=up(s.word)[:60], max_pence=s.max_pence, merchant_key=up(s.merchant_key))
+    if s.min_pence is not None and (s.min_pence < 0 or (s.max_pence is not None and s.min_pence > s.max_pence)):
+        raise HTTPException(400, "The amount range doesn't make sense.")
+    return learning.Spec(payee=up(s.payee), word=up(s.word)[:60], max_pence=s.max_pence, merchant_key=up(s.merchant_key),
+                         min_pence=s.min_pence)
 
 
 @app.get("/api/rules")

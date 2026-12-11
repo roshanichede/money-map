@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 
-import { api, type Account, type ScopeOption, type Txn } from "@/lib/api";
+import { api, type Account, type Learned, type ScopeOption, type Txn } from "@/lib/api";
 import { categoryLabel, KIND_TAG, money, shortDate } from "@/lib/format";
 import { CategoryIcon } from "./CategoryIcon";
 
@@ -31,7 +31,8 @@ export function Transactions(props: Props) {
   const [rows, setRows] = useState<Txn[]>([]);
   const [q, setQ] = useState(props.initialQuery ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [teach, setTeach] = useState<{ txn: Txn; category: string; options: ScopeOption[] } | null>(null);
+  const [teach, setTeach] = useState<{ txn: Txn; category: string; options: ScopeOption[]; learned: Learned | null } | null>(null);
+  const [more, setMore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [splitting, setSplitting] = useState<{ txn: Txn; person: string; owed: string } | null>(null);
   const currency = props.currency ?? null;
@@ -54,7 +55,11 @@ export function Transactions(props: Props) {
     try {
       const r = await api.setCategory(t.id, next, false);
       setRows((rs) => rs.map((x) => (x.id === t.id ? { ...x, category: next, category_source: "manual" } : x)));
-      if (r.options.length) setTeach({ txn: t, category: next, options: r.options });
+      setMore(false);
+      if (r.learned) {  // spotted the pattern from this one payment and applied it
+        setTeach({ txn: t, category: next, options: r.options, learned: r.learned });
+        if (r.learned.moved) onRecategorised(`Learned: ${r.learned.label} → ${categoryLabel(next)}. Moved ${r.learned.moved} more.`);
+      } else if (r.options.length) setTeach({ txn: t, category: next, options: r.options, learned: null });
       else onRecategorised(`Moved this ${r.merchant} payment to ${categoryLabel(next)}.`);
     } catch (e) {
       setError((e as Error).message);
@@ -101,7 +106,7 @@ export function Transactions(props: Props) {
     <section className="card" id="transactions" aria-labelledby="txn-h">
       <div className="card-head">
         <h2 id="txn-h" className={limit ? undefined : "visually-hidden"}>{limit ? "Latest transactions" : "Transactions"}</h2>
-        {!limit && <p>Change a category and MoneyMap asks how widely to apply it.</p>}
+        {!limit && <p>Sort one payment and MoneyMap learns the pattern (same payee, similar amount). You can undo it.</p>}
       </div>
       {!limit && (
         <div className="filters">
@@ -116,7 +121,39 @@ export function Transactions(props: Props) {
         </div>
       )}
       {error && <div className="error-box">{error}</div>}
-      {teach && (
+      {teach?.learned && (
+        <div className="teach-bar" role="status">
+          <p>
+            <b>Learned from this one:</b> {teach.learned.label} → {categoryLabel(teach.category)}.{" "}
+            {teach.learned.moved ? `Moved ${teach.learned.moved} more, and future ones will follow.` : "Future ones will follow."}
+          </p>
+          <div className="teach-options">
+            <button className="btn" disabled={saving} onClick={() => setTeach(null)}>Got it</button>
+            <button className="btn btn-ghost" disabled={saving} onClick={async () => {
+              setSaving(true);
+              try {
+                await api.deleteRule(teach.learned!.rule_id);
+                onRecategorised(`Undone: only this ${teach.txn.merchant} payment moved to ${categoryLabel(teach.category)}.`);
+                setTeach(null);
+              } finally { setSaving(false); }
+            }}>Undo, just this one</button>
+            {teach.options.length > 0 && !more && <button className="btn-link small" onClick={() => setMore(true)}>Apply it differently…</button>}
+          </div>
+          {more && (
+            <div className="teach-options" style={{ marginTop: 8 }}>
+              {teach.options.map((o) => (
+                <button key={o.label} className="btn" disabled={saving} onClick={async () => {
+                  await api.deleteRule(teach.learned!.rule_id);
+                  await applyWider(o);
+                }}>
+                  {o.label}<span className="muted small">{o.matches} more</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {teach && !teach.learned && (
         <div className="teach-bar" role="status">
           <p>
             <b>Moved to {categoryLabel(teach.category)}.</b> Should MoneyMap do the same for other payments like

@@ -83,13 +83,11 @@ def test_editing_offers_ways_to_apply_it(client):
     txns = _load(client)
     t = txns["FPO JANE ROY UTILITIES 18MAR26 23:17"]
     r = client.patch(f"/api/transactions/{t['id']}", json={"category": "Groceries", "apply_to_merchant": False}).json()
-    labels = [o["label"] for o in r["options"]]
-    assert labels[0] == "Jane Roy, when the note says “Utilities”"
-    assert "Everything to or from Jane Roy" in labels
-    first = r["options"][0]
-    assert first["matches"] == 3  # the other three UTILITIES payments
-    saved = client.post("/api/rules", json={"spec": first["spec"], "category": "Groceries"}).json()
-    assert saved["moved"] == 3
+    # one example is enough: the note gives the pattern, and it's applied straight away (undo is one click)
+    assert r["learned"]["label"] == "Jane Roy, when the note says “Utilities”"
+    assert r["learned"]["moved"] == 3  # the other three UTILITIES payments
+    assert "Everything to or from Jane Roy" in [o["label"] for o in r["options"]]
+    assert client.delete(f"/api/rules/{r['learned']['rule_id']}").json()["moved"] == 3  # undo
 
 
 def test_questions_ask_about_unsure_payments_biggest_first(client):
@@ -98,10 +96,12 @@ def test_questions_ask_about_unsure_payments_biggest_first(client):
     first = q["items"][0]
     assert first["question"] == "What are your payments to Northgate Prop Con Mill Lane for?"
     assert first["count"] == 2 and first["total_pence"] == 190000
-    jane = next(g for g in q["items"] if g["name"] == "Jane Roy")
+    janes = [g for g in q["items"] if g["name"] == "Jane Roy"]
+    jane = next(g for g in janes if g["largest_pence"] == 39000)
     assert jane["spec"]["word"] == NO_NOTE  # the unnoted ones only: her RENT payments are already sorted
+    assert any(g["largest_pence"] == 2560 for g in janes)  # an unnoted £25.60 is asked about separately, not lumped in
     r = client.post("/api/rules", json={"spec": jane["spec"], "category": "Rent & housing", "taught_via": "question"})
-    assert r.json()["moved"] == 2
+    assert r.json()["moved"] == 1
     client.post("/api/questions/dismiss", json={"key": first["key"]})
     keys = [g["key"] for g in client.get("/api/questions").json()["items"]]
     assert first["key"] not in keys and jane["key"] not in keys
@@ -180,3 +180,22 @@ def test_payments_to_one_person_for_different_things(client):
     cats = {t["category"] for t in client.get("/api/transactions", params={"q": "priya"}).json() if t["amount_pence"] != -650}
     assert cats == {"Gifts & charity"}
     assert client.post("/api/transactions/categorise", json={"ids": diwali, "category": "Nope"}).status_code == 400
+
+
+def test_one_example_tells_rent_from_small_payments_to_the_same_person(client):
+    rows = [f"2026-{m:02d}-01,FPO PRIYA SHAH,-390.00" for m in range(5, 11)]
+    rows += ["2026-06-12,FPO PRIYA SHAH,-23.40", "2026-07-19,FPO PRIYA SHAH,-41.00", "2026-09-03,FPO PRIYA SHAH,-12.75"]
+    body = ("Date,Description,Amount\n" + "\n".join(rows)).encode()
+    client.post("/api/upload", files=[("files", ("p.csv", body))])
+    q = client.get("/api/questions").json()["items"]
+    rent_q = next(g for g in q if g["count"] == 6)
+    assert "about £390" in rent_q["question"]  # asked separately from the small ones
+    rent = next(t for t in client.get("/api/transactions").json() if t["amount_pence"] == -39000)
+    r = client.patch(f"/api/transactions/{rent['id']}", json={"category": "Rent & housing", "apply_to_merchant": False}).json()
+    assert r["learned"]["moved"] == 5 and "about £390" in r["learned"]["label"]
+    cats = {t["amount_pence"]: t["category"] for t in client.get("/api/transactions", params={"q": "priya"}).json()}
+    assert cats[-39000] == "Rent & housing" and cats[-2340] != "Rent & housing" and cats[-1275] != "Rent & housing"
+    # next month's rent is sorted on arrival
+    client.post("/api/upload", files=[("files", ("nov.csv", b"Date,Description,Amount\n2026-11-01,FPO PRIYA SHAH,-395.00\n"))])
+    nov = next(t for t in client.get("/api/transactions", params={"q": "priya"}).json() if t["date"] == "2026-11-01")
+    assert nov["category"] == "Rent & housing"

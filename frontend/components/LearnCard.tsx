@@ -40,7 +40,8 @@ export function LearnCard({ categories, refreshKey, onTaught }: Props) {
   }
 
   const scopes: { label: string; spec: RuleSpec }[] = [
-    { label: q.word ? `Only ${q.name}, when the note says “${q.word}”` : q.spec.payee ? `Only ${q.name}, when there's no note` : `Every ${q.name} payment`, spec: q.spec },
+    { label: q.size_label ? `Payments to ${q.name} of ${q.size_label}${q.word ? `, note “${q.word}”` : ""} (now and in future)`
+        : q.word ? `Only ${q.name}, when the note says “${q.word}”` : q.spec.payee ? `Only ${q.name}, when there's no note` : `Every ${q.name} payment`, spec: q.spec },
     ...q.alternatives,
   ];
   const choices = categories.filter((c) => (q.direction === "out" ? !["Salary", "Other income"].includes(c) : true));

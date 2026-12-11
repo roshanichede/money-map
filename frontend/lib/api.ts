@@ -175,7 +175,8 @@ export type ImportRow = {
   account: string | null;
 };
 
-export type RuleSpec = { payee: string; word: string; max_pence: number | null; merchant_key: string };
+export type RuleSpec = { payee: string; word: string; max_pence: number | null; merchant_key: string; min_pence?: number | null };
+export type Learned = { label: string; rule: string; moved: number; rule_id: string };
 export type ScopeOption = { label: string; spec: RuleSpec; matches: number; would_move: number };
 export type RulePreview = {
   rule: string;
@@ -201,6 +202,8 @@ export type Question = {
   total_pence: number;
   largest_pence: number;
   question: string;
+  /** "about £390" when this person's payments come in different sizes and this question is about one size. */
+  size_label?: string;
   examples: { date: string; description: string; amount_pence: number }[];
   payments: { id: number; date: string; description: string; amount_pence: number }[];
   alternatives: { label: string; spec: RuleSpec }[];
@@ -310,7 +313,7 @@ export const api = {
   },
   demo: () => request<{ results: UploadResult[] }>("/api/demo", { method: "POST" }),
   setCategory: (id: number, category: string, applyToMerchant = true) =>
-    request<{ updated: number; merchant: string; category: string; options: ScopeOption[] }>(`/api/transactions/${id}`, {
+    request<{ updated: number; merchant: string; category: string; options: ScopeOption[]; learned: Learned | null }>(`/api/transactions/${id}`, {
       method: "PATCH",
       ...json({ category, apply_to_merchant: applyToMerchant }),
     }),

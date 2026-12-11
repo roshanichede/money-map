@@ -18,6 +18,7 @@ Payments you set by hand are never touched by rules.
 from __future__ import annotations
 
 import re
+from statistics import median
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
@@ -114,17 +115,18 @@ class Spec:
     word: str = ""
     max_pence: int | None = None
     merchant_key: str = ""  # an exact merchant (the older kind of rule)
+    min_pence: int | None = None
 
     def specificity(self) -> float:
         if self.merchant_key:
             return 2.5
-        return 2 * bool(self.payee) + bool(self.word) + bool(self.max_pence)
+        return 2 * bool(self.payee) + bool(self.word) + bool(self.max_pence) + bool(self.min_pence)
 
 
 def _spec(r: Rule | MerchantRule) -> Spec:
     if isinstance(r, MerchantRule):
         return Spec(merchant_key=r.merchant_key)
-    return Spec(payee=r.payee, word=r.word, max_pence=r.max_pence)
+    return Spec(payee=r.payee, word=r.word, max_pence=r.max_pence, min_pence=r.min_pence)
 
 
 def matches(spec: Spec, t: Transaction, words: list[str] | None = None, category: str | None = None) -> bool:
@@ -148,6 +150,8 @@ def matches(spec: Spec, t: Transaction, words: list[str] | None = None, category
             return False
     if spec.max_pence is not None and abs(t.amount_pence) > spec.max_pence:
         return False
+    if spec.min_pence is not None and abs(t.amount_pence) < spec.min_pence:
+        return False
     return True
 
 
@@ -160,7 +164,11 @@ def describe(spec: Spec, category: str) -> str:
             who += " with no note"
         elif spec.word:
             who += f" with “{nice(spec.word)}” in the note" if spec.payee else f" with “{nice(spec.word)}” in it"
-        if spec.max_pence is not None:
+        if spec.min_pence is not None and spec.max_pence is not None:
+            who += f", {fmt_round(spec.min_pence)} to {fmt_round(spec.max_pence)}"
+        elif spec.min_pence is not None:
+            who += f", {fmt_round(spec.min_pence)} or more"
+        elif spec.max_pence is not None:
             who += f", up to {fmt_round(spec.max_pence)}"
     return f"{who} → {category}"
 
@@ -222,11 +230,12 @@ def save_rule(session: Session, user_id: int, spec: Spec, category: str, via: st
 
     if category not in CATEGORIES:
         raise ValueError("Unknown category.")
+    rule = None
     if spec.merchant_key:
-        rule = session.scalar(select(MerchantRule).where(MerchantRule.user_id == user_id,
-                                                         MerchantRule.merchant_key == spec.merchant_key))
-        if rule:
-            rule.category = category
+        existing = session.scalar(select(MerchantRule).where(MerchantRule.user_id == user_id,
+                                                             MerchantRule.merchant_key == spec.merchant_key))
+        if existing:
+            existing.category = category
         else:
             session.add(MerchantRule(user_id=user_id, merchant_key=spec.merchant_key, category=category))
     else:
@@ -234,16 +243,20 @@ def save_rule(session: Session, user_id: int, spec: Spec, category: str, via: st
             raise ValueError("A rule needs a name or a word.")
         for same in session.scalars(select(Rule).where(Rule.user_id == user_id, Rule.payee == spec.payee,
                                                        Rule.word == spec.word)):
-            if same.max_pence == spec.max_pence:
+            if same.max_pence == spec.max_pence and same.min_pence == spec.min_pence:
                 session.delete(same)
         session.flush()
-        session.add(Rule(user_id=user_id, payee=spec.payee, word=spec.word, max_pence=spec.max_pence,
-                         category=category, taught_via=via))
+        rule = Rule(user_id=user_id, payee=spec.payee, word=spec.word, max_pence=spec.max_pence,
+                    min_pence=spec.min_pence, category=category, taught_via=via)
+        session.add(rule)
     session.flush()
+    rule = rule or session.scalar(select(MerchantRule).where(MerchantRule.user_id == user_id,
+                                                             MerchantRule.merchant_key == spec.merchant_key))
+    rule_id = f"{'m' if isinstance(rule, MerchantRule) else 'r'}{rule.id}"
     moved = apply_rules(session, user_id)
     detect_salary(session, user_id)
     session.commit()
-    return {"rule": describe(spec, category), "moved": moved}
+    return {"rule": describe(spec, category), "moved": moved, "rule_id": rule_id}
 
 
 def list_rules(session: Session, user_id: int) -> list[dict]:
@@ -273,6 +286,69 @@ def delete_rule(session: Session, user_id: int, rule_id: str) -> int:
     detect_salary(session, user_id)
     session.commit()
     return moved
+
+
+# ---------- learning from one example: same payee, similar amount ----------
+
+def amount_bands(amounts: list[int]) -> list[tuple[int, int]]:
+    """Group payment sizes that belong together: £385-£395 rent vs £8-£45 groceries to the same person.
+    Returns (low, high) bands with a little room either side, never overlapping."""
+    if not amounts:
+        return []
+    xs = sorted(set(amounts))
+    groups = [[xs[0]]]
+    for a in xs[1:]:
+        prev = groups[-1][-1]
+        if a > prev * 2 and a - prev > 2000:  # a clear jump (double, and £20+): a different kind of payment
+            groups.append([a])
+        else:
+            groups[-1].append(a)
+    bands = [[int(g[0] * 0.85) // 1000 * 1000, -(-int(g[-1] * 1.15) // 1000) * 1000] for g in groups]  # whole £10s
+    for lo_band, hi_band in zip(bands, bands[1:]):  # no overlap: meet halfway
+        if lo_band[1] >= hi_band[0]:
+            mid = (lo_band[1] + hi_band[0]) // 2
+            lo_band[1], hi_band[0] = mid, mid + 1
+    return [(lo, hi) for lo, hi in bands]
+
+
+def _same_payee(session: Session, user_id: int, t: Transaction, payee: str) -> list[Transaction]:
+    spec = Spec(payee=payee)
+    return [x for x in _txns(session, user_id) if (x.amount_pence < 0) == (t.amount_pence < 0) and matches(spec, x)]
+
+
+def pattern_spec(session: Session, user_id: int, t: Transaction) -> tuple[Spec, str] | None:
+    """The rule one example most likely means. A shop: every payment there. A person: every payment of about
+    this size to them, so £390 rent and £30 grocery runs to the same flatmate are told apart without asking."""
+    if not _is_person(t):
+        return Spec(merchant_key=t.merchant_key), f"Every {t.merchant} payment"
+    payee, note = payees_for(session, user_id).split(t.description, t.txn_type)
+    if not payee:
+        return None
+    same = _same_payee(session, user_id, t, payee)
+    if note:  # the note is the strongest clue: "UTILITIES" payments to her are all the same thing
+        noted = Spec(payee=payee, word=note[0])
+        if sum(matches(noted, x) for x in same) > 1:
+            return noted, f"{nice(payee)}, when the note says “{nice(note[0])}”"
+    bands = amount_bands([abs(x.amount_pence) for x in same])
+    if len(bands) <= 1:
+        return Spec(payee=payee), f"Every payment {'to' if t.amount_pence < 0 else 'from'} {nice(payee)}"
+    size = abs(t.amount_pence)
+    lo, hi = next(((lo, hi) for lo, hi in bands if lo <= size <= hi), (size, size))
+    return (Spec(payee=payee, min_pence=lo, max_pence=hi),
+            f"Payments {'to' if t.amount_pence < 0 else 'from'} {nice(payee)} of about {fmt_round(size)} "
+            f"({fmt_round(lo)} to {fmt_round(hi)})")
+
+
+def learn_from_example(session: Session, user_id: int, t: Transaction, category: str) -> dict | None:
+    """You sorted one payment: apply the pattern straight away (undo is one click), instead of asking how widely."""
+    found = pattern_spec(session, user_id, t)
+    if not found:
+        return None
+    spec, label = found
+    if not preview(session, user_id, spec, category, exclude_id=t.id)["matches"]:
+        return None  # nothing else like it yet: no rule needed, but future ones will be asked about
+    saved = save_rule(session, user_id, spec, category, "edit")
+    return {"label": label, **saved}
 
 
 # ---------- after you change one payment: how widely should it apply? ----------
@@ -311,7 +387,13 @@ def questions(session: Session, user_id: int, limit: int = 6) -> dict:
     dismissed = set(session.scalars(select(Dismissed.key).where(Dismissed.user_id == user_id)))
     payees = payees_for(session, user_id)
     groups: dict[str, dict] = {}
-    for t in _txns(session, user_id):
+    everything = _txns(session, user_id)
+    sizes: dict[tuple[str, str], list[int]] = defaultdict(list)  # every payment to each person, to tell kinds apart
+    for t in everything:
+        if _is_person(t):
+            sizes[("out" if t.amount_pence < 0 else "in", payees.split(t.description, t.txn_type)[0])].append(abs(t.amount_pence))
+    bands = {k: amount_bands(v) for k, v in sizes.items()}
+    for t in everything:
         if _taught(t) or t.category_source != "rule":
             continue
         unsure_out = t.amount_pence < 0 and t.category == "Other"
@@ -322,8 +404,12 @@ def questions(session: Session, user_id: int, limit: int = 6) -> dict:
         if _is_person(t):
             payee, note = payees.split(t.description, t.txn_type)
             word = note[0] if note else ""
-            key = f"{direction}|p|{payee}|{word}"
-            spec = Spec(payee=payee, word=word or NO_NOTE)
+            kinds = bands.get((direction, payee), [])
+            size = abs(t.amount_pence)
+            band = next(((lo, hi) for lo, hi in kinds if lo <= size <= hi), None) if len(kinds) > 1 else None
+            key = f"{direction}|p|{payee}|{word}" + (f"|{band[0]}-{band[1]}" if band else "")
+            spec = Spec(payee=payee, word=word or NO_NOTE, min_pence=band[0] if band else None,
+                        max_pence=band[1] if band else None)
             name = nice(payee)
         else:
             key = f"{direction}|m|{t.merchant_key}"
@@ -345,8 +431,13 @@ def questions(session: Session, user_id: int, limit: int = 6) -> dict:
         g["examples"] = g["examples"][-3:]
         g["payments"] = sorted(g["payments"], key=lambda p: p["date"], reverse=True)[:100]
         g["largest_pence"] = amounts[-1]
+        s = g["spec"]
+        if s.get("min_pence") is not None:  # one kind of payment to this person, told apart by its size
+            g["size_label"] = f"about {fmt_round(int(median(amounts)))}"
         if g["direction"] == "out":
             ask = f"What are your payments to {g['name']} for?"
+            if g.get("size_label"):
+                ask = f"What are your payments of {g['size_label']} to {g['name']} for?"
             if g["word"]:
                 ask = f"What are your payments to {g['name']} marked “{g['word']}” for?"
         else:
@@ -356,8 +447,9 @@ def questions(session: Session, user_id: int, limit: int = 6) -> dict:
         g["question"] = ask
         # Wider ways to apply the answer (the narrowest is the default).
         alts = []
-        s = g["spec"]
-        if s.get("payee") and s.get("word") == NO_NOTE:
+        if s.get("min_pence") is not None:
+            alts = [{"label": f"Everything to or from {g['name']}, any amount", "spec": Spec(payee=s["payee"]).__dict__}]
+        elif s.get("payee") and s.get("word") == NO_NOTE:
             alts = [{"label": f"Everything to or from {g['name']}", "spec": Spec(payee=s["payee"]).__dict__}]
         elif s.get("payee") and s.get("word"):
             alts = [{"label": f"Everything to or from {g['name']}", "spec": Spec(payee=s["payee"]).__dict__},

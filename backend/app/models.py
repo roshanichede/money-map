@@ -114,6 +114,7 @@ class Rule(Base):
     payee: Mapped[str] = mapped_column(String(120), default="")   # e.g. "PRIYA SHAH"
     word: Mapped[str] = mapped_column(String(60), default="")     # e.g. "GARBA"
     max_pence: Mapped[int | None] = mapped_column(Integer, nullable=True)  # only payments up to this size
+    min_pence: Mapped[int | None] = mapped_column(Integer, nullable=True)  # ...and at least this size
     category: Mapped[str] = mapped_column(String(40))
     taught_via: Mapped[str] = mapped_column(String(20), default="edit")  # edit | question | chat
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
