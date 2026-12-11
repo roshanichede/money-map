@@ -47,7 +47,7 @@ function NewTrip({ onSaved }: { onSaved: (msg: string) => void }) {
         <p>Spending between the dates is grouped so you see what it cost. Rent, bills and subscriptions stay out.</p>
       </div>
       <div className="trip-form">
-        <label>Name<input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Turkey, Diwali, Sam's wedding" maxLength={80} /></label>
+        <label>Name<input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Lisbon, Diwali, Sam's wedding" maxLength={80} /></label>
         <label>From<input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
         <label>To<input className="input" type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} /></label>
         <button className="btn btn-primary" disabled={!start || !end || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
@@ -58,7 +58,7 @@ function NewTrip({ onSaved }: { onSaved: (msg: string) => void }) {
         </p>
       )}
       {error && <div className="error-box" style={{ marginTop: 10 }}>{error}</div>}
-      <p className="small muted" style={{ margin: "10px 0 0" }}>Or just tell MoneyMap: “I went to Turkey from 2nd to 8th November”.</p>
+      <p className="small muted" style={{ margin: "10px 0 0" }}>Or just tell MoneyMap: “I went to Lisbon from 2nd to 8th November”.</p>
     </section>
   );
 }

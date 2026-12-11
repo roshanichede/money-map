@@ -802,7 +802,7 @@ def ask(body: Question, user: User = Depends(current_user), session: Session = D
         raise HTTPException(400, "Ask a question.")
     txns = _scope(session, user, body.account_id, body.currency)  # also sets the currency for wording
     trip = plans.parse_trip(question, max((t.date for t in txns), default=date.today()))
-    if trip:  # "I went to Turkey from 2nd to 8th November"
+    if trip:  # "I went to Lisbon from 2nd to 8th November"
         rows = plans.trip_candidates(session, user.id, date.fromisoformat(trip["start"]), date.fromisoformat(trip["end"]))
         trip.update(payments=len(rows), total_pence=-sum(t.amount_pence for t in rows))
         days = f"{date.fromisoformat(trip['start']):%-d %b} to {date.fromisoformat(trip['end']):%-d %b %Y}"

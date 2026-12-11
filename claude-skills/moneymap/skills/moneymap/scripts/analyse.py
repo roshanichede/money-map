@@ -138,7 +138,7 @@ def link_transfers(txns: list[Txn]) -> None:
 
 
 def mark_own_name(txns: list[Txn], names: list[str]) -> None:
-    """Money to or from your own name (e.g. "ROSHANI CHEDE") is you moving money between your accounts."""
+    """Money to or from your own name (e.g. "JANE SMITH") is you moving money between your accounts."""
     for name in names:
         words = [w for w in re.split(r"\s+", name.upper().strip()) if len(w) > 1]
         if len(words) < 2:

@@ -6,15 +6,15 @@ answers always win.
 ```json
 {
   "version": 1,
-  "my_names": ["Roshani Chede"],
+  "my_names": ["Jane Smith"],
   "rules": [
-    {"payee": "ABHISHEK SHARMA", "word": "GARBA", "category": "Entertainment", "note": "garba nights"},
-    {"payee": "PREETI MISAL", "max_amount": 50, "direction": "out", "category": "Groceries"},
+    {"payee": "ALEX PATEL", "word": "GARBA", "category": "Entertainment", "note": "garba nights"},
+    {"payee": "PRIYA SHAH", "max_amount": 50, "direction": "out", "category": "Groceries"},
     {"payee": "GORKHA STREET BITE", "category": "Takeaways"},
     {"word": "E-VISA", "category": "Travel"}
   ],
   "one_offs": [
-    {"date": "2026-10-12", "amount": -100.83, "description_contains": "SUBHAN", "category": "Gifts & charity",
+    {"date": "2026-10-12", "amount": -100.83, "description_contains": "JAMIE", "category": "Gifts & charity",
      "note": "Diwali"}
   ]
 }

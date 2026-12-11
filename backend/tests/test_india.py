@@ -14,7 +14,7 @@ Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balanc
 ********,********,********,********,********,********,********
 01/10/26,NEFT CR-HDFC0000123-ACME TECHNOLOGIES PVT LTD-SALARY OCT-N123456789,N123456789,01/10/26,,"85,000.00","1,10,000.00"
 03/10/26,UPI-SWIGGY-SWIGGY8.PAYU@HDFCBANK-HDFC0MERUPI-412345678901-PAYMENT FROM PHONE,412345678901,03/10/26,456.00,,"1,09,544.00"
-05/10/26,TO TRANSFER-UPI/DR/412345678901/PREETI M/SBIN/preetim@oksbi/rent--,412345678902,05/10/26,"18,000.00",,"91,544.00"
+05/10/26,TO TRANSFER-UPI/DR/412345678901/PRIYA S/SBIN/priyas@oksbi/rent--,412345678902,05/10/26,"18,000.00",,"91,544.00"
 07/10/26,UPI/412345678901/Dinner share/rahul.k@okicici/ICICI Bank,412345678903,07/10/26,,600.00,"92,144.00"
 09/10/26,ATW-512345XXXXXX1234-S1ANMU12-MUMBAI,000000000123,09/10/26,"2,000.00",,"90,144.00"
 12/10/26,UPI/P2M/412345678901/BLINKIT/UPI/AXIS BANK,412345678904,12/10/26,345.00,,"89,799.00"
@@ -42,7 +42,7 @@ def test_hdfc_style_statement():
     assert [t.amount_pence for t in r.transactions] == [8500000, -45600, -1800000, 60000, -200000, -34500]
     assert r.transactions[0].balance_pence == 11000000  # Indian grouping 1,10,000.00
     assert [t.description for t in r.transactions][:3] == [
-        "NEFT ACME TECHNOLOGIES PVT LTD SALARY OCT", "UPI SWIGGY", "UPI PREETI M RENT"]
+        "NEFT ACME TECHNOLOGIES PVT LTD SALARY OCT", "UPI SWIGGY", "UPI PRIYA S RENT"]
 
 
 def test_icici_style_excel_with_preamble():
@@ -85,8 +85,8 @@ def test_html_saved_as_xls():
 
 
 def test_upi_lines_from_each_bank():
-    assert clean("UPI/P2A/412345678901/PREETI MISAL/SBI/rent") == "UPI PREETI MISAL RENT"
-    assert clean("UPI/PREETI MISAL/412345678901/rent") == "UPI PREETI MISAL RENT"
+    assert clean("UPI/P2A/412345678901/PRIYA SHAH/SBI/rent") == "UPI PRIYA SHAH RENT"
+    assert clean("UPI/PRIYA SHAH/412345678901/rent") == "UPI PRIYA SHAH RENT"
     assert clean("UPI-ZOMATO LTD-ZOMATO.PAYU@AXISBANK-UTIB0000100-412345678901-UPI INTENT") == "UPI ZOMATO LTD"
     assert clean("POS 512345XXXXXX1234 DMART AVENUE") == "POS DMART AVENUE"
     assert clean("TESCO STORES 3021 CD 4821") == "TESCO STORES 3021 CD 4821"  # UK lines untouched

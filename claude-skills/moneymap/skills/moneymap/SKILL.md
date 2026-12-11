@@ -57,8 +57,8 @@ How money is counted (explain only if asked):
 
 For the top unsorted payees in `still_unsorted_top`:
 - Shops, restaurants and services whose category is obvious from the name (e.g. "Gorkha Street Bite" → Takeaways,
-  "E-visa Turkey" → Travel): propose them together in one list and save them once the person agrees.
-- People and anything unclear: ask briefly, a few at a time, e.g. "Preeti Misal: £32.70 on 7 Oct. What was it for?"
+  "E-visa Portugal" → Travel): propose them together in one list and save them once the person agrees.
+- People and anything unclear: ask briefly, a few at a time, e.g. "Priya Shah: £32.70 on 7 Oct. What was it for?"
 - Then follow the `moneymap-teach` skill (if installed) or the rules format in `references/rules.md` to update
   `moneymap-rules.json`, re-run the script with `--rules`, and show the updated dashboard.
 

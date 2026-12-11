@@ -1,17 +1,17 @@
 """Indian bank statements: make UPI / NEFT / IMPS / ATM / POS lines readable.
 
 Each bank writes them differently, all as one string of codes:
-  SBI     TO TRANSFER-UPI/DR/412345678901/PREETI M/SBIN/preetim@oksbi/rent--
+  SBI     TO TRANSFER-UPI/DR/412345678901/PRIYA S/SBIN/priyas@oksbi/rent--
   HDFC    UPI-SWIGGY-SWIGGY8.PAYU@HDFCBANK-HDFC0MERUPI-412345678901-PAYMENT FROM PHONE
   ICICI   UPI/412345678901/Dinner share/rahul.k@okicici/ICICI Bank
-  Axis    UPI/P2A/412345678901/PREETI MISAL/SBI/rent
-  Kotak   UPI/PREETI MISAL/412345678901/rent
+  Axis    UPI/P2A/412345678901/PRIYA SHAH/SBI/rent
+  Kotak   UPI/PRIYA SHAH/412345678901/rent
   NEFT    NEFT CR-HDFC0000123-ACME TECHNOLOGIES PVT LTD-SALARY OCT-N123456789
   IMPS    IMPS-412345678901-ANIL KUMAR-SBIN-XXXXXXX1234-books
   ATM     ATW-512345XXXXXX1234-S1ANMU12-MUMBAI
   POS     POS 512345XXXXXX1234 DMART AVENUE
 
-They become "CODE PAYEE NOTE", e.g. "UPI PREETI M RENT", "NEFT ACME TECHNOLOGIES PVT LTD SALARY OCT",
+They become "CODE PAYEE NOTE", e.g. "UPI PRIYA S RENT", "NEFT ACME TECHNOLOGIES PVT LTD SALARY OCT",
 so the rest of MoneyMap (merchant names, categories, learned rules) works the same as for UK statements.
 """
 import re
@@ -35,7 +35,7 @@ _HANDLE_JUNK = re.compile(r"\d+|\b(PAYU|RAZORPAY|PAYTM|RZP|ICICI|HDFC|YBL|OK\w+|
 
 
 def _from_handle(vpa: str) -> str:
-    """'swiggy8.payu@hdfcbank' -> 'SWIGGY'; 'preetim@oksbi' -> 'PREETIM'."""
+    """'swiggy8.payu@hdfcbank' -> 'SWIGGY'; 'priyas@oksbi' -> 'PRIYAS'."""
     user = vpa.split("@")[0]
     user = re.sub(r"[._-]+", " ", user)
     user = _HANDLE_JUNK.sub(" ", user.upper())

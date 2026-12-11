@@ -145,8 +145,8 @@ export function ChatDrawer({ open, onClose, suggestions, accountId, currency, sc
         <div className="drawer-head">
           <div>
             <h2 id="chat-h">Talk to MoneyMap</h2>
-            <p>Ask about your money, or tell it how to sort things: “Abhishek Sharma for garba is entertainment”,
-              “payments to Preeti up to £50 are groceries”. Answers use only your statements ({scopeLabel}).</p>
+            <p>Ask about your money, or tell it how to sort things: “Alex Patel for garba is entertainment”,
+              “payments to Priya up to £50 are groceries”. Answers use only your statements ({scopeLabel}).</p>
           </div>
           <button className="btn btn-ghost" onClick={onClose} aria-label="Close"><IconClose /></button>
         </div>

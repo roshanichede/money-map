@@ -38,11 +38,11 @@ def _statement(rows):
 def test_hidden_labels_are_ignored():
     pdf = _statement([
         ("01 Oct 26", "TFL TRAVEL CH", "DEB", "", "5.25", "460.45"),
-        ("07 Oct 26", "PREETI MISAL", "FPO", "", "32.70", "427.75"),
+        ("07 Oct 26", "PRIYA SHAH", "FPO", "", "32.70", "427.75"),
         ("19 Oct 26", "R SISODIA", "FPI", "15.00", "", "442.75"),
     ])
     r = parse_pdf(pdf)
     got = [(t.date.isoformat(), t.description, t.txn_type, t.amount_pence) for t in r.transactions]
     assert got == [("2026-10-01", "TFL TRAVEL CH", "DEB", -525),
-                   ("2026-10-07", "PREETI MISAL", "FPO", -3270),
+                   ("2026-10-07", "PRIYA SHAH", "FPO", -3270),
                    ("2026-10-19", "R SISODIA", "FPI", 1500)]

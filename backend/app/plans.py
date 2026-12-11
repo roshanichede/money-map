@@ -1,11 +1,11 @@
 """Trips and splits: the two things a category alone can't say.
 
-Trips: "I was in Turkey from 2 to 8 November". Spending between those dates (not rent, bills or subscriptions,
+Trips: "I was in Lisbon from 2 to 8 November". Spending between those dates (not rent, bills or subscriptions,
 which happen whether you travel or not) is grouped as one trip, so you can see what it cost. Categories don't
-change: a meal in Istanbul is still Eating out. New statements that fall in a trip's dates join it automatically.
+change: a meal in Lisbon is still Eating out. New statements that fall in a trip's dates join it automatically.
 
-Splits: "I paid £77 for tickets, my share was £35, Ridge owes me £42". A positive row in the same category stands
-for Ridge's share, so every total counts only your £35. When Ridge pays you back, the real payment takes that row's
+Splits: "I paid £77 for tickets, my share was £35, Sam owes me £42". A positive row in the same category stands
+for Sam's share, so every total counts only your £35. When Sam pays you back, the real payment takes that row's
 place: it's counted as paid back in the same category, and the stand-in shrinks or goes.
 """
 from __future__ import annotations
@@ -108,7 +108,7 @@ def trip_summary(session: Session, trip: Trip, with_rows: bool = False) -> dict:
     return out
 
 
-# "Turkey trip from 2nd to 8th November", "I was in Goa 3-9 Jan", "Diwali from 20 Oct to 25 Oct"
+# "Lisbon trip from 2nd to 8th November", "I was in Goa 3-9 Jan", "Diwali from 20 Oct to 25 Oct"
 _MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
                                        "dec"], 1)}
 _DAY = r"(\d{1,2})(?:st|nd|rd|th)?"

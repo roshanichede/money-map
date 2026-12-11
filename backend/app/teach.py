@@ -1,4 +1,4 @@
-"""Teaching MoneyMap in the chat: "garba is entertainment", "Preeti's payments up to £50 are groceries".
+"""Teaching MoneyMap in the chat: "garba is entertainment", "Priya's payments up to £50 are groceries".
 
 The message is turned into a rule *proposal*, never saved directly: the reply shows what the rule would be and
 which payments it would move, and the user confirms (or picks a wider or narrower version).
@@ -93,7 +93,7 @@ class _Index:
 
     def payee_in(self, grams: list[str]) -> str | None:
         found = [g for g in grams if g in self.payee_names]
-        # also accept the start of exactly one name ("preeti" -> PREETI MISAL, "first property" -> FIRST PROPERTY CON...)
+        # also accept the start of exactly one name ("priya" -> PRIYA SHAH, "first property" -> FIRST PROPERTY CON...)
         if not found:
             for g in grams:
                 if len(g) >= 4:
@@ -183,5 +183,5 @@ def _not_found(text: str, idx: _Index, category: str) -> dict:
     close = list(dict.fromkeys(close))[:4]
     hint = (" Did you mean " + ", ".join(f"“{nice(c)}”" for c in close) + "?") if close else ""
     return {"answer": f"I'd put it in {category}, but I couldn't find who or what you mean on your statements. "
-                      f"Write the name or the note the way your statement shows it, e.g. “Preeti Misal is groceries”."
+                      f"Write the name or the note the way your statement shows it, e.g. “Priya Shah is groceries”."
                       + hint, "proposal": None}

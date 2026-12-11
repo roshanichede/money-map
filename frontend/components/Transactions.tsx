@@ -186,7 +186,7 @@ export function Transactions(props: Props) {
                   <td colSpan={showAccount ? 5 : 4}>
                     <div className="split-form">
                       <span className="small">You paid {money(-t.amount_pence)}. Who else was it for?</span>
-                      <input className="input" autoFocus placeholder="Name, e.g. Ridge" value={splitting.person} maxLength={80}
+                      <input className="input" autoFocus placeholder="Name, e.g. Sam" value={splitting.person} maxLength={80}
                              onChange={(e) => setSplitting({ ...splitting, person: e.target.value })} aria-label="Who owes you" />
                       <label className="small">They owe you
                         <input className="input" inputMode="decimal" style={{ width: 100, marginLeft: 6 }} value={splitting.owed}

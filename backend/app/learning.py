@@ -3,10 +3,10 @@
 Built-in rules sort most payments. What they can't know is personal: that GARBA is a dance night, or that
 your £50 payments to a flatmate are for groceries. So MoneyMap learns *rules* from you, never silent guesses:
 
-  - a payee      "PREETI MISAL"            every payment to or from that person or company
+  - a payee      "PRIYA SHAH"            every payment to or from that person or company
   - a note word  "GARBA"                   any payment with that word in its description
   - an amount    "up to £50"               only payments up to that size
-  combined freely: "Preeti Misal, up to £50 -> Groceries".
+  combined freely: "Priya Shah, up to £50 -> Groceries".
 
 You teach a rule three ways: when you change a category (it asks how widely to apply it), by answering the
 questions MoneyMap asks about payments it isn't sure of, or in the chat ("garba is entertainment"). Every rule
@@ -48,7 +48,7 @@ PERSON_CODES = {"FPO", "FPI", "BP", "TFR", "SO", "", "UPI", "IMPS", "NEFT", "RTG
 
 
 def words_of(description: str, txn_type: str = "") -> list[str]:
-    """'FPO PREETI MISAL UTILITIES 13MAY26 23:16' -> ['PREETI', 'MISAL', 'UTILITIES']"""
+    """'FPO PRIYA SHAH UTILITIES 13MAY26 23:16' -> ['PRIYA', 'SHAH', 'UTILITIES']"""
     text = split_code(description, txn_type)[1].upper()
     for rx in _CLEAN:
         text = rx.sub(" ", text)
@@ -60,7 +60,7 @@ def words_of(description: str, txn_type: str = "") -> list[str]:
 
 
 def _fallback_payee(words: list[str]) -> tuple[str, ...]:
-    """First two words, plus any initials that follow ('SHARMA A S')."""
+    """First two words, plus any initials that follow ('PATEL A S')."""
     n = min(2, len(words))
     while n < len(words) and n < 4 and len(words[n]) == 1:
         n += 1
@@ -69,7 +69,7 @@ def _fallback_payee(words: list[str]) -> tuple[str, ...]:
 
 class Payees:
     """Works out where the name ends and the note begins, from your own statements: a name is the start of a
-    description that comes back with *different* notes ('PREETI MISAL' + UTILITIES / RENT / HOLI / nothing)."""
+    description that comes back with *different* notes ('PRIYA SHAH' + UTILITIES / RENT / HOLI / nothing)."""
 
     def __init__(self, descriptions: list[tuple[str, str]]):
         conts: dict[tuple[str, ...], set[str]] = defaultdict(set)
@@ -374,7 +374,7 @@ def _ordinal(n: int) -> str:
 
 def _pattern(g: dict) -> dict | None:
     """A guess from the shape of the payments, not their names: the same person, a similar amount, every month.
-    £390 to Preeti on the 1st, five months running, is almost certainly rent."""
+    £390 to Priya on the 1st, five months running, is almost certainly rent."""
     from datetime import date as _date
     from statistics import median
 

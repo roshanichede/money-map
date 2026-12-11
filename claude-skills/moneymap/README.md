@@ -7,7 +7,7 @@ cards) and Indian banks (HDFC, ICICI, SBI, Axis, Kotak). CSV, Excel or PDF.
 | Skill | What it does | Try saying |
 |---|---|---|
 | **moneymap** | Reads your statements and makes a dashboard: in vs out, where it went, money in, regular payments | "Here are my statements, where did my money go?" |
-| **moneymap-teach** | Learns your categories from plain sentences and remembers them | "Abhishek Sharma for garba is entertainment" |
+| **moneymap-teach** | Learns your categories from plain sentences and remembers them | "Alex Patel for garba is entertainment" |
 | **moneymap-checkup** | A short monthly review with things to check and a plan for next month | "Give me my November money check-up" |
 
 ## Install (free)

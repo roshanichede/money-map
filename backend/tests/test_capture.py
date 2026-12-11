@@ -11,8 +11,8 @@ TODAY = date(2026, 10, 22)
 @pytest.mark.parametrize("text, desc, amount", [
     ("Rs.450.00 debited from a/c XX1234 on 22-10-26 to VPA swiggy8@icici (UPI Ref No 412345678901). Not you? Call 1800",
      "UPI SWIGGY", -45000),
-    ("Sent Rs.500.00 From HDFC Bank A/C x1234 To PREETI MISAL On 21/10/26 Ref 412345678901 Not You? Call 18002586161",
-     "PREETI MISAL", -50000),
+    ("Sent Rs.500.00 From HDFC Bank A/C x1234 To PRIYA SHAH On 21/10/26 Ref 412345678901 Not You? Call 18002586161",
+     "PRIYA SHAH", -50000),
     ("INR 1,299.00 spent on ICICI Bank Card XX4321 on 20-Oct-26 at AMAZON PAY. Avl Lmt: INR 45,000.00",
      "AMAZON PAY", -129900),
     ("Your A/c XX1234 is credited with Rs.85,000.00 on 22-10-26 by NEFT from ACME TECHNOLOGIES PVT LTD. Avl Bal Rs.1,10,000",

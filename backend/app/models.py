@@ -111,7 +111,7 @@ class Rule(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    payee: Mapped[str] = mapped_column(String(120), default="")   # e.g. "PREETI MISAL"
+    payee: Mapped[str] = mapped_column(String(120), default="")   # e.g. "PRIYA SHAH"
     word: Mapped[str] = mapped_column(String(60), default="")     # e.g. "GARBA"
     max_pence: Mapped[int | None] = mapped_column(Integer, nullable=True)  # only payments up to this size
     category: Mapped[str] = mapped_column(String(40))
@@ -186,7 +186,7 @@ class Feedback(Base):
 
 
 class Trip(Base):
-    """A trip or event ("Turkey", "Diwali 2026"): spending between two dates, seen as one total."""
+    """A trip or event ("Lisbon", "Diwali 2026"): spending between two dates, seen as one total."""
     __tablename__ = "trips"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -198,9 +198,9 @@ class Trip(Base):
 
 
 class Split(Base):
-    """You paid for someone else too: e.g. £77 for tickets, your share £35, Ridge owes £42.
+    """You paid for someone else too: e.g. £77 for tickets, your share £35, Sam owes £42.
 
-    The share someone owes is kept as an extra, positive row in the same category ("Ridge's share"), so every
+    The share someone owes is kept as an extra, positive row in the same category ("Sam's share"), so every
     total shows only your part. When they pay you back, that payment is linked here and counted as neither income
     nor spending."""
     __tablename__ = "splits"

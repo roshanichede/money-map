@@ -6,8 +6,8 @@ import { MicButton } from "./Chat";
 import { IconChat } from "./icons";
 
 const EXAMPLES = [
-  "Abhishek Sharma for garba is entertainment",
-  "Payments to Preeti up to £50 are groceries",
+  "Alex Patel for garba is entertainment",
+  "Payments to Priya up to £50 are groceries",
   "How much did I spend on eating out?",
 ];
 

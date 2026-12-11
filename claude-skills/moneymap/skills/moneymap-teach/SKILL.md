@@ -1,6 +1,6 @@
 ---
 name: moneymap-teach
-description: Teaches MoneyMap how to sort payments from plain sentences like "Abhishek Sharma for garba is entertainment" and remembers them. Use when someone explains what a payment was for.
+description: Teaches MoneyMap how to sort payments from plain sentences like "Alex Patel for garba is entertainment" and remembers them. Use when someone explains what a payment was for.
 ---
 
 # Teach MoneyMap
@@ -14,7 +14,7 @@ The person tells you, in their own words, what payments are for. Turn each state
    hasn't been run yet, run the `moneymap` skill first on their statements (with their existing rules file).
 2. **Understand the sentence.** Pull out:
    - who: a payee name. Match it against payees that really appear in `moneymap-transactions.csv` (case
-     ignored, partial names allowed: "Preeti" → "PREETI MISAL"). If several payees match, ask which.
+     ignored, partial names allowed: "Priya" → "PRIYA SHAH"). If several payees match, ask which.
      Never invent a payee that isn't in their statements.
    - what for: a category from the fixed list. Map everyday words: garba/party/movies → Entertainment,
      groceries/food shopping → Groceries, cab/uber/train → Transport, wifi/electricity/bills → Bills & utilities,
