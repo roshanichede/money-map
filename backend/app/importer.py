@@ -162,6 +162,9 @@ def import_file(session: Session, user_id: int, filename: str, content: bytes, *
     upload.live_settled = settle(session, account.id, new_rows)  # payments sent from the phone earlier
     session.flush()
     apply_rules(session, user_id)  # what you've taught MoneyMap applies to new statements too
+    from .plans import assign_trips
+
+    assign_trips(session, user_id)  # spending during a trip you've marked joins it
     detect_salary(session, user_id)
     upload.transfers_matched = link_transfers(session, user_id)
     session.commit()

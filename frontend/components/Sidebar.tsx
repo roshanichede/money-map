@@ -3,15 +3,18 @@
 import type { SessionUser } from "@/auth";
 import { signOutAction } from "@/app/actions";
 import {
-  IconBank, IconFeedback, IconKey, IconList, IconOverview, IconPhone, IconRepeat, IconShield, IconSignOut, Mark,
+  IconBank, IconFeedback, IconKey, IconList, IconOverview, IconPhone, IconRepeat, IconShield, IconSignOut, IconSplit,
+  IconTrip, Mark,
 } from "./icons";
 
-export type View = "overview" | "transactions" | "regular" | "accounts" | "live" | "data" | "owner";
+export type View = "overview" | "transactions" | "regular" | "trips" | "splits" | "accounts" | "live" | "data" | "owner";
 
 export const VIEWS: { id: View; label: string; Icon: (p: { size?: number }) => React.ReactElement }[] = [
   { id: "overview", label: "Overview", Icon: IconOverview },
   { id: "transactions", label: "Transactions", Icon: IconList },
   { id: "regular", label: "Regular payments", Icon: IconRepeat },
+  { id: "trips", label: "Trips & events", Icon: IconTrip },
+  { id: "splits", label: "Splits", Icon: IconSplit },
   { id: "accounts", label: "Accounts", Icon: IconBank },
   { id: "live", label: "Live tracking", Icon: IconPhone },
   { id: "data", label: "Your data", Icon: IconShield },

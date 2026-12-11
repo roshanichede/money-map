@@ -41,6 +41,8 @@ def is_spend(t: Transaction) -> bool:
 
 
 def kind(t: Transaction) -> str:
+    if t.txn_type == "SHARE":
+        return "owed"  # someone's share of a payment you made, not money that has arrived
     if t.amount_pence < 0:
         return "transfer" if (t.transfer_pair_id is not None or t.category == "Transfers") else "spend"
     return money_in_kind(t.category, t.amount_pence, t.description, t.transfer_pair_id is not None, t.txn_type) or "spend"
@@ -133,7 +135,7 @@ def txn_dict(t: Transaction) -> dict:
             "merchant_key": t.merchant_key, "type": t.txn_type, "amount_pence": t.amount_pence,
             "balance_pence": t.balance_pence, "category": t.category, "category_source": t.category_source,
             "account_id": t.account_id, "is_transfer": t.transfer_pair_id is not None, "kind": kind(t),
-            "pending": bool(t.pending)}
+            "pending": bool(t.pending), "trip_id": t.trip_id, "is_share": t.txn_type == "SHARE"}
 
 
 # ---------- earnings ----------

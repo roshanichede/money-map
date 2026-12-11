@@ -72,4 +72,5 @@ export const KIND_TAG: Record<string, { label: string; title: string } | undefin
   paid_back: { label: "paid back", title: "A person paying their share of something (the note says what), so it's taken off that spending, not counted as earnings" },
   from_person: { label: "from a person", title: "Money from a person with no note saying what for: not counted as earnings or spending" },
   refund: { label: "refund", title: "A refund from a shop, taken off your spending" },
+  owed: { label: "owed to you", title: "Someone's share of a payment you made. Only your share counts as your spending; see Splits" },
 };

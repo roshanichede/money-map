@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { api, type ChatReply, type Proposal, type RuleSpec } from "@/lib/api";
+import { api, type ChatReply, type Proposal, type RuleSpec, type TripProposal } from "@/lib/api";
 import { money, plural, shortDate } from "@/lib/format";
 import { Check, IconClose, IconMic } from "./icons";
 import { useVoice } from "./useVoice";
@@ -68,6 +68,23 @@ function ProposalCard({ p, saved, onSave }: { p: Proposal; saved?: string; onSav
             Instead: {a.rule} ({plural(a.matches, "payment")})
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function TripCard({ trip, saved, onSave }: { trip: TripProposal; saved?: string; onSave: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  if (saved) return <div className="proposal"><span><Check size={13} /> {saved}</span></div>;
+  return (
+    <div className="proposal">
+      <span className="proposal-rule">{trip.name}: {shortDate(trip.start)} to {shortDate(trip.end)}</span>
+      <div className="proposal-actions">
+        <button className="btn btn-primary" disabled={busy}
+                onClick={async () => { setBusy(true); try { await onSave(); } finally { setBusy(false); } }}>
+          Save trip
+        </button>
+        <span className="muted small">See it, and add or take out payments, under Trips.</span>
       </div>
     </div>
   );
@@ -148,7 +165,17 @@ export function ChatDrawer({ open, onClose, suggestions, accountId, currency, sc
                   {t.reply.proposal && (
                     <ProposalCard p={t.reply.proposal} saved={t.saved} onSave={(spec) => saveRule(i, t.reply!.proposal!, spec)} />
                   )}
-                  {t.reply.intent !== "teach" && <div className="msg-meta"><Check size={13} /><span>{provenance(t.reply)}</span></div>}
+                  {t.reply.trip && (
+                    <TripCard trip={t.reply.trip} saved={t.saved} onSave={async () => {
+                      const trip = t.reply!.trip!;
+                      const r = await api.createTrip(trip.name, trip.start, trip.end);
+                      const total = r.by_currency[0];
+                      const msg = `Saved ${r.name}: ${plural(r.payments, "payment")}${total ? `, ${money(total.total_pence)}` : ""}. Find it under Trips.`;
+                      setTurns((ts) => ts.map((turn, j) => (j === i ? { ...turn, saved: msg } : turn)));
+                      onTaught();
+                    }} />
+                  )}
+                  {t.reply.intent !== "teach" && t.reply.intent !== "trip" && <div className="msg-meta"><Check size={13} /><span>{provenance(t.reply)}</span></div>}
                   {t.reply.evidence.length > 0 && (
                     <details className="evidence">
                       <summary>Show the {plural(t.reply.evidence.length, "transaction")} behind this</summary>

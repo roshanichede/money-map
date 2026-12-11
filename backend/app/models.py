@@ -78,6 +78,7 @@ class Transaction(Base):
     transfer_pair_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the matching leg in another account
     dedupe_key: Mapped[str] = mapped_column(String(64))
     pending: Mapped[bool] = mapped_column(Boolean, default=False)  # sent from the phone; replaced by the statement row
+    trip_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # part of a trip or event
 
 
 class AppMeta(Base):
@@ -182,3 +183,42 @@ class Feedback(Base):
     page: Mapped[str] = mapped_column(String(40), default="")
     reply_to: Mapped[str] = mapped_column(String(255), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class Trip(Base):
+    """A trip or event ("Turkey", "Diwali 2026"): spending between two dates, seen as one total."""
+    __tablename__ = "trips"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    start: Mapped[date] = mapped_column(Date)
+    end: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class Split(Base):
+    """You paid for someone else too: e.g. £77 for tickets, your share £35, Ridge owes £42.
+
+    The share someone owes is kept as an extra, positive row in the same category ("Ridge's share"), so every
+    total shows only your part. When they pay you back, that payment is linked here and counted as neither income
+    nor spending."""
+    __tablename__ = "splits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    txn_id: Mapped[int] = mapped_column(ForeignKey("transactions.id", ondelete="CASCADE"), index=True)
+    share_txn_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the "their share" row
+    person: Mapped[str] = mapped_column(String(80))
+    owed_pence: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class SplitRepayment(Base):
+    __tablename__ = "split_repayments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    split_id: Mapped[int] = mapped_column(ForeignKey("splits.id", ondelete="CASCADE"), index=True)
+    txn_id: Mapped[int] = mapped_column(ForeignKey("transactions.id", ondelete="CASCADE"), unique=True)
+    amount_pence: Mapped[int] = mapped_column(Integer)

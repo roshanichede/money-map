@@ -8,7 +8,9 @@ import { isUnfinished, monthLabel, setCurrency, SYMBOLS } from "@/lib/format";
 import { Accounts } from "./Accounts";
 import { CategoryBars } from "./CategoryBars";
 import { ChatDrawer } from "./Chat";
+import { Splits } from "./Splits";
 import { TellBar } from "./TellBar";
+import { Trips } from "./Trips";
 import { Highlights } from "./Highlights";
 import { LearnCard } from "./LearnCard";
 import { IconChat, IconUpload } from "./icons";
@@ -199,6 +201,10 @@ export function Dashboard({ user, loginEnabled }: { user: SessionUser; loginEnab
     body = <Accounts accounts={accounts} onAdd={() => setUploadOpen(true)}
                      onChanged={(msg) => { if (msg) setToast(msg); refresh(!msg); }}
                      onOpenAccount={(id) => { chooseAccount(id); go("transactions"); }} />;
+  } else if (view === "trips") {
+    body = <Trips onToast={(m) => { setToast(m); refresh(); }} />;
+  } else if (view === "splits") {
+    body = <Splits onToast={(m) => { setToast(m); refresh(); }} />;
   } else if (view === "live") {
     body = <LiveTracking accounts={accounts} />;
   } else {

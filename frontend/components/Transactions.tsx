@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { api, type Account, type ScopeOption, type Txn } from "@/lib/api";
 import { categoryLabel, KIND_TAG, money, shortDate } from "@/lib/format";
@@ -33,6 +33,7 @@ export function Transactions(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [teach, setTeach] = useState<{ txn: Txn; category: string; options: ScopeOption[] } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [splitting, setSplitting] = useState<{ txn: Txn; person: string; owed: string } | null>(null);
   const currency = props.currency ?? null;
   const filterKey = `${month}|${accountId}|${currency}|${category}|${q}`;
   const [page, setPage] = useState({ key: filterKey, shown: PAGE });
@@ -57,6 +58,23 @@ export function Transactions(props: Props) {
       else onRecategorised(`Moved this ${r.merchant} payment to ${categoryLabel(next)}.`);
     } catch (e) {
       setError((e as Error).message);
+    }
+  }
+
+  async function saveSplit() {
+    if (!splitting) return;
+    const owed = Number(splitting.owed);
+    if (!splitting.person.trim() || !(owed > 0)) { setError("Say who it was for and how much they owe you."); return; }
+    setSaving(true);
+    try {
+      const r = await api.split(splitting.txn.id, splitting.person, owed);
+      onRecategorised(`Split: your share is ${money(r.your_share_pence)}; ${r.person} owes you ${money(r.owed_pence)}. Track it under Splits.`);
+      setSplitting(null);
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -128,7 +146,8 @@ export function Transactions(props: Props) {
           </thead>
           <tbody>
             {rows.slice(0, shown).map((t) => (
-              <tr key={t.id}>
+              <Fragment key={t.id}>
+              <tr>
                 <td className="num quiet nowrap">{shortDate(t.date)}</td>
                 <td className="payee-cell">
                   <CategoryIcon category={t.category} size={16} />
@@ -139,6 +158,13 @@ export function Transactions(props: Props) {
                   )}
                   {!t.is_transfer && KIND_TAG[t.kind] && (
                     <span className={`tag tag-${t.kind}`} title={KIND_TAG[t.kind]!.title}>{KIND_TAG[t.kind]!.label}</span>
+                  )}
+                  {t.trip_id && <span className="tag" title="Part of a trip or event (see Trips)">trip</span>}
+                  {!limit && t.amount_pence < 0 && !t.is_transfer && (
+                    <button className="row-action" title="You paid for others too? Split it, so only your share counts"
+                            onClick={() => setSplitting({ txn: t, person: "", owed: (Math.abs(t.amount_pence) / 200).toFixed(2) })}>
+                      Split
+                    </button>
                   )}
                   {!limit && <span className="sub" title={t.description}>{t.description}</span>}
                   </span>
@@ -155,6 +181,25 @@ export function Transactions(props: Props) {
                   {t.amount_pence > 0 ? "+" : ""}{money(t.amount_pence)}
                 </td>
               </tr>
+              {splitting?.txn.id === t.id && (
+                <tr>
+                  <td colSpan={showAccount ? 5 : 4}>
+                    <div className="split-form">
+                      <span className="small">You paid {money(-t.amount_pence)}. Who else was it for?</span>
+                      <input className="input" autoFocus placeholder="Name, e.g. Ridge" value={splitting.person} maxLength={80}
+                             onChange={(e) => setSplitting({ ...splitting, person: e.target.value })} aria-label="Who owes you" />
+                      <label className="small">They owe you
+                        <input className="input" inputMode="decimal" style={{ width: 100, marginLeft: 6 }} value={splitting.owed}
+                               onChange={(e) => setSplitting({ ...splitting, owed: e.target.value.replace(/[^\d.]/g, "") })} />
+                      </label>
+                      <span className="muted small">Your share: {money(Math.max(0, -t.amount_pence - Math.round(Number(splitting.owed || 0) * 100)))}</span>
+                      <button className="btn btn-primary small" disabled={saving} onClick={saveSplit}>Save</button>
+                      <button className="btn-link small" onClick={() => setSplitting(null)}>Cancel</button>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>

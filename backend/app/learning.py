@@ -363,8 +363,50 @@ def questions(session: Session, user_id: int, limit: int = 6) -> dict:
             alts = [{"label": f"Everything to or from {g['name']}", "spec": Spec(payee=s["payee"]).__dict__},
                     {"label": f"Any payment that says “{g['word']}”", "spec": Spec(word=s["word"]).__dict__}]
         g["alternatives"] = alts
+        g["suggestion"] = _pattern(g)
         out.append(g)
     return {"total": len(out), "items": out[:limit]}
+
+
+def _ordinal(n: int) -> str:
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _pattern(g: dict) -> dict | None:
+    """A guess from the shape of the payments, not their names: the same person, a similar amount, every month.
+    £390 to Preeti on the 1st, five months running, is almost certainly rent."""
+    from datetime import date as _date
+    from statistics import median
+
+    from .money import fmt_round
+
+    pays = sorted(g["payments"], key=lambda p: p["date"])
+    if len(pays) < 3 or not g["spec"].get("payee"):
+        return None
+    dates = [_date.fromisoformat(p["date"]) for p in pays]
+    months = {(d.year, d.month) for d in dates}
+    amounts = [abs(p["amount_pence"]) for p in pays]
+    typical = int(median(amounts))
+    steady = sum(abs(a - typical) <= 0.1 * typical for a in amounts) / len(amounts)
+    gaps = [(b - a).days for a, b in zip(dates, dates[1:])]
+    monthly = len(months) >= 3 and len(months) >= 0.8 * len(pays) and 24 <= median(gaps) <= 37
+    if not (monthly and steady >= 0.7):
+        return None
+    day = _ordinal(int(median(d.day for d in dates)))
+    who, amount, n = g["name"], fmt_round(typical), len(months)
+    if g["direction"] == "out":
+        if typical >= 25_000:
+            return {"category": "Rent & housing",
+                    "reason": f"{amount} goes to {who} around the {day} of every month ({n} months running). "
+                              "A regular payment this size to a person is usually rent."}
+        return {"category": None,
+                "reason": f"About {amount} goes to {who} every month ({n} months running), so it's something regular: "
+                          "a bill you share, lessons, a subscription you pay a person for?"}
+    if typical >= 10_000:
+        return {"category": "Rent & housing",
+                "reason": f"{who} sends you about {amount} around the {day} of every month ({n} months running). "
+                          "Is it their share of the rent? Then it comes off your rent."}
+    return None
 
 
 def dismiss(session: Session, user_id: int, key: str) -> None:

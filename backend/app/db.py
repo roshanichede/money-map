@@ -45,7 +45,7 @@ def _add_missing_columns(bind) -> None:
     from sqlalchemy import text
 
     added = {"accounts": [("currency", "VARCHAR(3) NOT NULL DEFAULT 'GBP'")],
-             "transactions": [("pending", "BOOLEAN NOT NULL DEFAULT FALSE")],
+             "transactions": [("pending", "BOOLEAN NOT NULL DEFAULT FALSE"), ("trip_id", "INTEGER")],
              "users": [("last_seen", "TIMESTAMP")],
              "credentials": [("verified", "BOOLEAN NOT NULL DEFAULT TRUE")]}
     insp = inspect(bind)

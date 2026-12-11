@@ -539,3 +539,28 @@ form.auth-form { display: grid; gap: 14px; }
 @media (prefers-reduced-motion: reduce) { .mic-dot { animation: none; } }
 .mic-error { color: var(--bad); }
 @media (max-width: 640px) { .tell-icon { display: none; } .tell-bar { padding-left: 8px; } }
+
+/* ---------- trips & splits ---------- */
+.trip-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+.trip-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 720px) { .trip-form { grid-template-columns: 1fr 1fr; } .trip-form label:first-child { grid-column: 1 / -1; } }
+.trip-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.trip-head h2 { margin: 0 0 2px; font-size: 18px; }
+.trip-total { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; }
+.trip-cats { margin-top: 14px; display: grid; gap: 10px; }
+.trip-cat { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+.trip-cat .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.trip-cat .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.trip-detail h3 { margin: 16px 0 4px; color: var(--ink-2); }
+.trip-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.trip-payee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owed-total { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; }
+.owed-people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.split-row { display: block !important; }
+.split-main { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.split-suggest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-wash); }
+.split-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; }
+.split-form .input { width: auto; min-width: 140px; }
+.row-action { margin-left: 6px; padding: 1px 8px; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.row-action:hover { color: var(--accent); border-color: var(--accent); }
+.learn-hint { margin: -4px 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--accent-wash); color: var(--ink-2); }

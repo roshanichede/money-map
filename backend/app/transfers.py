@@ -33,7 +33,7 @@ def link_transfers(session: Session, user_id: int) -> int:
     currency = {a.id: a.currency for a in session.scalars(select(Account).where(Account.user_id == user_id))}
     incoming: dict[int, list[Transaction]] = {}
     for t in txns:
-        if t.amount_pence > 0 and t.category in LIKELY_CATEGORIES:
+        if t.amount_pence > 0 and t.category in LIKELY_CATEGORIES and t.txn_type != "SHARE":
             incoming.setdefault(t.amount_pence, []).append(t)
     pairs = 0
     for out in txns:

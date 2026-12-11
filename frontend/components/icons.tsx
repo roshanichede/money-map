@@ -121,3 +121,13 @@ export const IconMic = ({ size = 17 }: P) => (
     <rect x="7.5" y="2.5" width="5" height="9" rx="2.5" /><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
   </svg>
 );
+export const IconTrip = ({ size = 17 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" {...stroke}>
+    <rect x="3.5" y="6" width="13" height="10" rx="2" /><path d="M7.5 6V4.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V6M3.5 10.5h13" />
+  </svg>
+);
+export const IconSplit = ({ size = 17 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" {...stroke}>
+    <circle cx="7" cy="7" r="2.5" /><circle cx="13.5" cy="8" r="2" /><path d="M2.5 16c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M11.5 13.2c.6-.8 1.3-1.2 2-1.2 1.6 0 2.9 1.1 3.5 3" />
+  </svg>
+);

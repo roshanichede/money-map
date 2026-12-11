@@ -12,7 +12,11 @@ export type Txn = {
   account_id: number;
   is_transfer: boolean;
   /** How money in was read: salary, other income, a friend paying you back, or a shop refund. */
-  kind: "spend" | "transfer" | "salary" | "income" | "paid_back" | "from_person" | "refund";
+  kind: "spend" | "transfer" | "salary" | "income" | "paid_back" | "from_person" | "refund" | "owed";
+  /** The trip or event this payment belongs to. */
+  trip_id: number | null;
+  /** Someone else's share of a payment you made (a split), not money that has arrived. */
+  is_share: boolean;
   /** Sent from the phone (Apple Pay / bank text); replaced by the statement row when that's uploaded. */
   pending: boolean;
 };
@@ -200,7 +204,23 @@ export type Question = {
   examples: { date: string; description: string; amount_pence: number }[];
   payments: { id: number; date: string; description: string; amount_pence: number }[];
   alternatives: { label: string; spec: RuleSpec }[];
+  /** A guess from the shape of the payments, e.g. the same amount to a person every month → rent. */
+  suggestion?: { category: string | null; reason: string } | null;
 };
+
+export type TripMoney = {
+  currency: string; total_pence: number;
+  categories: { category: string; pence: number }[]; top_payees: { payee: string; pence: number }[];
+};
+export type Trip = { id: number; name: string; start: string; end: string; days: number; payments: number; by_currency: TripMoney[] };
+export type TripDetail = Trip & { transactions: Txn[]; nearby: Txn[] };
+export type TripProposal = { name: string; start: string; end: string; payments: number; total_pence: number };
+export type SplitRow = {
+  id: number; person: string; note: string; owed_pence: number; repaid_pence: number; left_pence: number; date: string;
+  payment: string; paid_pence: number; your_share_pence: number; category: string; account_id: number;
+  suggested?: { id: number; date: string; description: string; amount_pence: number }[];
+};
+export type Splits = { open: SplitRow[]; settled: SplitRow[]; owed_to_you: { person: string; pence: number }[]; total_owed_pence: number };
 
 export type ChatReply = {
   answer: string;
@@ -209,6 +229,7 @@ export type ChatReply = {
   intent: string;
   evidence: Txn[];
   proposal?: Proposal | null;
+  trip?: TripProposal | null;
 };
 
 export type OwnerStats = {
@@ -300,6 +321,22 @@ export const api = {
     request<{ rule: string; moved: number }>("/api/rules", { method: "POST", ...json({ spec, category, taught_via: taughtVia }) }),
   deleteRule: (id: string) => request<{ moved: number }>(`/api/rules/${id}`, { method: "DELETE" }),
   questions: () => request<{ total: number; items: Question[] }>("/api/questions"),
+  trips: () => request<Trip[]>("/api/trips"),
+  trip: (id: number) => request<TripDetail>(`/api/trips/${id}`),
+  tripPreview: (start: string, end: string) =>
+    request<{ payments: number; total_pence: number }>(`/api/trips/preview?start=${start}&end=${end}`),
+  createTrip: (name: string, start: string, end: string) =>
+    request<Trip>("/api/trips", { method: "POST", ...json({ name, start, end }) }),
+  moveTrip: (id: number, add: number[], remove: number[]) =>
+    request<TripDetail>(`/api/trips/${id}/transactions`, { method: "POST", ...json({ add, remove }) }),
+  deleteTrip: (id: number) => request<{ ok: boolean }>(`/api/trips/${id}`, { method: "DELETE" }),
+  splits: () => request<Splits>("/api/splits"),
+  split: (txnId: number, person: string, owed: number, note = "") =>
+    request<{ id: number; person: string; owed_pence: number; your_share_pence: number }>(
+      `/api/transactions/${txnId}/split`, { method: "POST", ...json({ person, owed, note }) }),
+  repaid: (splitId: number, txnId: number) =>
+    request<Splits>(`/api/splits/${splitId}/repaid`, { method: "POST", ...json({ txn_id: txnId }) }),
+  deleteSplit: (id: number) => request<{ ok: boolean }>(`/api/splits/${id}`, { method: "DELETE" }),
   categorise: (ids: number[], category: string) =>
     request<{ updated: number }>("/api/transactions/categorise", { method: "POST", ...json({ ids, category }) }),
   dismissQuestion: (key: string) => request<{ ok: boolean }>("/api/questions/dismiss", { method: "POST", ...json({ key }) }),

@@ -20,7 +20,9 @@ export function LearnCard({ categories, refreshKey, onTaught }: Props) {
   const [picked, setPicked] = useState<Set<number>>(new Set());
 
   const load = useCallback(() => {
-    api.questions().then((d) => { setData(d); setCategory(""); setScope(0); setPicked(new Set()); }).catch(() => setData(null));
+    api.questions().then((d) => {
+      setData(d); setCategory(d.items[0]?.suggestion?.category ?? ""); setScope(0); setPicked(new Set());
+    }).catch(() => setData(null));
   }, []);
   useEffect(load, [load, refreshKey]);
 
@@ -91,6 +93,11 @@ export function LearnCard({ categories, refreshKey, onTaught }: Props) {
         </button>
       </div>
       <p className="learn-q">{q.question}</p>
+      {q.suggestion && !split && (
+        <p className="learn-hint small"><b>Spotted a pattern:</b> {q.suggestion.reason}
+          {q.suggestion.category && <> We&apos;ve picked <b>{categoryLabel(q.suggestion.category)}</b>; change it if that&apos;s wrong.</>}
+        </p>
+      )}
       <p className="muted small" style={{ margin: "-4px 0 8px" }}>
         {plural(q.count, "payment")}, {moneyRound(q.total_pence)} in total. Right now they&apos;re{" "}
         {q.direction === "out" ? "“Not sorted yet”" : "counted as money from a person"}.

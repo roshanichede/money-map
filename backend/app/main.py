@@ -26,8 +26,10 @@ from .importer import AccountChoiceError, import_file
 from .insights import (all_transactions, by_category, by_merchant, categorised_rate, compare_months, earnings,
                        highlights, in_month, months_overview, totals, txn_dict)
 from . import capture, learning, teach
-from .money import CURRENCIES, set_currency
-from .models import ACCOUNT_TYPES, Account, CaptureKey, Credential, Dismissed, Feedback, InviteCode, MerchantRule, Rule, Transaction, Upload, User
+from .money import CURRENCIES, set_currency, fmt_round
+from .models import (ACCOUNT_TYPES, Account, CaptureKey, Credential, Dismissed, Feedback, InviteCode, MerchantRule, Rule,
+                     Split, SplitRepayment, Transaction, Trip, Upload, User)
+from . import plans
 from .parsers import ParseError
 from .recurring import detect_recurring
 from .transfers import link_transfers, unlink_account
@@ -104,6 +106,7 @@ def delete_me(body: DeleteAccount, user: User = Depends(current_user), session: 
         raise HTTPException(400, 'Type DELETE to confirm.')
     if not login_mode():
         raise HTTPException(400, "There's no account to delete in local mode; use “Delete all my data”.")
+    _delete_plans(session, user.id)
     for model in (Transaction, MerchantRule, Rule, Dismissed, Upload, CaptureKey, Account, Credential):
         session.execute(delete(model).where(model.user_id == user.id))
     session.execute(delete(User).where(User.id == user.id))
@@ -549,6 +552,127 @@ class BulkCategory(BaseModel):
     category: str
 
 
+def _delete_plans(session: Session, user_id: int) -> None:
+    split_ids = select(Split.id).where(Split.user_id == user_id)
+    session.execute(delete(SplitRepayment).where(SplitRepayment.split_id.in_(split_ids)))
+    session.execute(delete(Split).where(Split.user_id == user_id))
+    session.execute(delete(Trip).where(Trip.user_id == user_id))
+
+
+# ---------- trips & events ----------
+
+class TripBody(BaseModel):
+    name: str
+    start: date
+    end: date
+
+
+class TripMove(BaseModel):
+    add: list[int] = []
+    remove: list[int] = []
+
+
+def _own_trip(session: Session, user: User, trip_id: int) -> Trip:
+    trip = session.get(Trip, trip_id)
+    if trip is None or trip.user_id != user.id:
+        raise HTTPException(404, "Trip not found.")
+    return trip
+
+
+@app.get("/api/trips")
+def trips(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    rows = session.scalars(select(Trip).where(Trip.user_id == user.id).order_by(Trip.start.desc()))
+    return [plans.trip_summary(session, t) for t in rows]
+
+
+@app.get("/api/trips/preview")
+def trip_preview(start: date, end: date, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    rows = plans.trip_candidates(session, user.id, min(start, end), max(start, end))
+    return {"payments": len(rows), "total_pence": -sum(t.amount_pence for t in rows)}
+
+
+@app.post("/api/trips")
+def create_trip(body: TripBody, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    if abs((body.end - body.start).days) > 366:
+        raise HTTPException(400, "A trip can be at most a year long.")
+    trip = plans.create_trip(session, user.id, body.name, body.start, body.end)
+    return plans.trip_summary(session, trip)
+
+
+@app.get("/api/trips/{trip_id}")
+def trip_detail(trip_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    return plans.trip_summary(session, _own_trip(session, user, trip_id), with_rows=True)
+
+
+@app.post("/api/trips/{trip_id}/transactions")
+def trip_move(trip_id: int, body: TripMove, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    trip = _own_trip(session, user, trip_id)
+    plans.move_into_trip(session, user.id, trip, body.add[:500], body.remove[:500])
+    return plans.trip_summary(session, trip, with_rows=True)
+
+
+@app.delete("/api/trips/{trip_id}")
+def trip_delete(trip_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    plans.delete_trip(session, user.id, _own_trip(session, user, trip_id).id)
+    return {"ok": True}
+
+
+# ---------- splits: you paid for others too ----------
+
+class SplitBody(BaseModel):
+    person: str
+    owed: float  # what they owe you, in pounds or rupees
+    note: str = ""
+
+
+class RepaidBody(BaseModel):
+    txn_id: int
+
+
+def _own_split(session: Session, user: User, split_id: int) -> Split:
+    s = session.get(Split, split_id)
+    if s is None or s.user_id != user.id:
+        raise HTTPException(404, "Split not found.")
+    return s
+
+
+@app.get("/api/splits")
+def splits(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    return plans.splits_overview(session, user.id)
+
+
+@app.post("/api/transactions/{txn_id}/split")
+def split_txn(txn_id: int, body: SplitBody, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    t = session.get(Transaction, txn_id)
+    if t is None or t.user_id != user.id:
+        raise HTTPException(404, "Transaction not found.")
+    try:
+        s = plans.create_split(session, user.id, t, body.person, round(body.owed * 100), body.note)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"id": s.id, "person": s.person, "owed_pence": s.owed_pence, "your_share_pence": -t.amount_pence - s.owed_pence}
+
+
+@app.post("/api/splits/{split_id}/repaid")
+def split_repaid(split_id: int, body: RepaidBody, user: User = Depends(current_user),
+                 session: Session = Depends(get_session)):
+    s = _own_split(session, user, split_id)
+    t = session.get(Transaction, body.txn_id)
+    if t is None or t.user_id != user.id:
+        raise HTTPException(404, "Transaction not found.")
+    try:
+        plans.link_repayment(session, s, t)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return plans.splits_overview(session, user.id)
+
+
+@app.delete("/api/splits/{split_id}")
+def split_delete(split_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    plans.remove_split(session, _own_split(session, user, split_id))
+    return {"ok": True}
+
+
 @app.post("/api/transactions/categorise")
 def set_categories(body: BulkCategory, user: User = Depends(current_user), session: Session = Depends(get_session)):
     """Sort a hand-picked set of payments, without making a rule: e.g. the ten Diwali payments to one friend,
@@ -677,6 +801,17 @@ def ask(body: Question, user: User = Depends(current_user), session: Session = D
     if not question:
         raise HTTPException(400, "Ask a question.")
     txns = _scope(session, user, body.account_id, body.currency)  # also sets the currency for wording
+    trip = plans.parse_trip(question, max((t.date for t in txns), default=date.today()))
+    if trip:  # "I went to Turkey from 2nd to 8th November"
+        rows = plans.trip_candidates(session, user.id, date.fromisoformat(trip["start"]), date.fromisoformat(trip["end"]))
+        trip.update(payments=len(rows), total_pence=-sum(t.amount_pence for t in rows))
+        days = f"{date.fromisoformat(trip['start']):%-d %b} to {date.fromisoformat(trip['end']):%-d %b %Y}"
+        answer = (f"I'll mark {trip['name']} from {days}. {len(rows)} payments in those dates "
+                  f"come to {fmt_round(trip['total_pence'])} (rent, bills and subscriptions left out). Save it?"
+                  if rows else f"I'll mark {trip['name']} from {days}. There's no spending in those dates yet; "
+                               "it will join the trip when you upload that statement. Save it?")
+        return {"answer": answer, "source": "rules", "guardrail": "not_used", "intent": "trip", "facts": {},
+                "evidence": [], "proposal": None, "trip": trip}
     taught = teach.proposal(question, session, user.id)  # "garba is entertainment" teaches instead of asks
     if taught:
         return {"answer": taught["answer"], "source": "rules", "guardrail": "not_used", "intent": "teach",
@@ -706,6 +841,7 @@ def delete_all(user: User = Depends(current_user), session: Session = Depends(ge
         "transactions": session.scalar(select(func.count()).select_from(Transaction).where(Transaction.user_id == user.id)),
         "accounts": session.scalar(select(func.count()).select_from(Account).where(Account.user_id == user.id)),
     }
+    _delete_plans(session, user.id)
     for model in (Transaction, MerchantRule, Rule, Dismissed, Upload, CaptureKey, Account):  # the login itself is kept
         session.execute(delete(model).where(model.user_id == user.id))
     session.commit()
